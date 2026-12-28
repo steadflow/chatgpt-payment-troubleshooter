@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2027 国内信用卡被拒 / 虚拟卡失效诊断与 ChatGPT 免密替代方案</title>
+  <meta name="description" content="免费纯前端排查 ChatGPT Plus/Pro 付款被拒（card declined / payment not approved）、虚拟卡停服与 App Store 扣费冲突，提供 2027 原账号免密安全替代与防双扣核查清单。">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://steadflow.github.io/chatgpt-payment-troubleshooter/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="2027 国内信用卡被拒 / 虚拟卡失效诊断与 ChatGPT 免密替代方案">
+  <meta property="og:description" content="免费纯前端排查 ChatGPT Plus/Pro 付款被拒（card declined / payment not approved）、虚拟卡停服与 App Store 扣费冲突，提供 2027 原账号免密安全替代与防双扣核查清单。">
+  <meta property="og:url" content="https://steadflow.github.io/chatgpt-payment-troubleshooter/">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "2027 ChatGPT 付款被拒与虚拟卡失效诊断工具", "url": "https://steadflow.github.io/chatgpt-payment-troubleshooter/", "applicationCategory": "UtilitiesApplication", "operatingSystem": "All", "inLanguage": "zh-CN", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "CNY"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "为什么换了 3 张虚拟卡还是提示 Your card was declined？", "acceptedAnswer": {"@type": "Answer", "text": "Stripe 对虚拟卡 BIN 段、账单邮编与登录 IP 地区做了交叉评分，连续重试反而会拉黑账号支付风控（24–72 小时冷静期）。不要反复硬刷同一账号。"}}, {"@type": "Question", "name": "免密开通安全吗？会索要我的邮箱密码或二次验证码吗？", "acceptedAnswer": {"@type": "Answer", "text": "不会。全程无需交出账号密码，原账号聊天记录、自定义 GPT 与 Codex 历史不受影响。"}}, {"@type": "Question", "name": "个人或公司能否顺便开国内发票报销？", "acceptedAnswer": {"@type": "Answer", "text": "支持。下单时勾选开票（或联系客服 QQ 1178330318 办理多席位合并开票），开具 *生产生活服务*技术服务费 1% 增值税电子普票，3 工作日内交付。"}}]}</script>
+  <style>
+:root {
+  color-scheme: light;
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --ink: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --accent: #0f766e;
+  --accent-soft: #f0fdfa;
+  --ok: #047857;
+  --ok-bg: #ecfdf5;
+  --warn: #b45309;
+  --warn-bg: #fffbeb;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); line-height: 1.65; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 24px 18px 64px; }
+header.hero { background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, var(--accent) 160%); color: #fff; border-radius: 18px; padding: 28px 26px; margin-bottom: 22px; }
+.badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.14); color: #e2e8f0; margin-bottom: 10px; }
+header.hero h1 { margin: 0 0 10px; font-size: clamp(22px, 3.2vw, 30px); line-height: 1.3; }
+header.hero p { margin: 0; color: #cbd5e1; font-size: 15px; max-width: 780px; }
+.cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px; border: 1px solid transparent; cursor: pointer; transition: transform .12s ease, opacity .12s ease; }
+.btn:hover { text-decoration: none; transform: translateY(-1px); }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-ghost { background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.28); }
+.btn-outline { background: var(--surface); color: var(--ink); border-color: var(--border); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; margin-bottom: 20px; box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+.card h2 { margin: 0 0 12px; font-size: 20px; line-height: 1.35; }
+.card h3 { margin: 16px 0 8px; font-size: 16px; }
+.muted { color: var(--muted); font-size: 14px; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.field label { font-size: 13px; font-weight: 600; color: var(--ink); }
+.field input, .field select { padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 14px; background: #fff; color: var(--ink); }
+.result-box { background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); border-radius: 12px; padding: 16px 18px; margin-top: 12px; }
+.kpi { font-size: 24px; font-weight: 800; color: var(--accent); margin: 2px 0 6px; }
+.pill-ok { display: inline-block; background: var(--ok-bg); color: var(--ok); font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
+.pill-warn { display: inline-block; background: var(--warn-bg); color: var(--warn); font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
+.table-shell { container-type: inline-size; width: 100%; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { background: #f8fafc; font-weight: 700; color: #334155; white-space: nowrap; }
+tr.highlight td { background: var(--accent-soft); font-weight: 600; }
+@container (max-width: 580px) {
+  table.responsive thead { display: none; }
+  table.responsive tr { display: block; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; padding: 8px 12px; background: #fff; }
+  table.responsive td { display: flex; justify-content: space-between; gap: 12px; border: 0; padding: 5px 0; text-align: right; }
+  table.responsive td::before { content: attr(data-label); font-weight: 600; color: var(--muted); text-align: left; }
+}
+.step-list { padding-left: 18px; margin: 8px 0 0; }
+.step-list li { margin-bottom: 8px; }
+.copy-box { width: 100%; min-height: 150px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; padding: 12px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a; }
+.faq-item { border-top: 1px solid var(--border); padding: 12px 0; }
+.faq-item:first-of-type { border-top: 0; }
+.faq-item strong { display: block; margin-bottom: 4px; }
+footer { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <span class="badge">2027 免费纯前端工具 · 拒付报错码诊断 & 防双扣核查</span>
+      <h1>2027 国内信用卡被拒 / 虚拟卡失效怎么解？报错码诊断与原号替代</h1>
+      <p>OpenAI Stripe 风控持续收紧，大批海外虚拟卡停服或提示 card declined / payment not approved。用下方本地诊断工具匹配你的报错场景，30 秒锁定根因与原账号免密安全续费路径。</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://china-models.com/pricing?utm_source=github&utm_medium=referral&utm_campaign=sprint27&utm_content=gh_2701_pay_fix">查看 2027 免密支付宝开通方案</a>
+        <a class="btn btn-ghost" href="https://china-models.com/tutorials/gpt-payment-not-approved?utm_source=github&utm_medium=referral&utm_campaign=sprint27&utm_content=gh_2701_pay_fix">阅读完整付款被拒排错文档</a>
+      </div>
+    </header>
+
+    <section class="card" id="tool">
+      
+<h2>在线诊断工具：ChatGPT 拒付报错码与订阅冲突自查器</h2>
+<p class="muted">选择你遇到的具体报错与历史订阅渠道，即时生成排查动作与防重复扣费步骤（100% 本地运行）。</p>
+<div class="grid-2" style="margin-top:14px;">
+  <div>
+    <div class="field">
+      <label for="err_code">1. 当前遇到的报错提示或症状</label>
+      <select id="err_code">
+        <option value="declined">Your card was declined / 信用卡被拒（Stripe 风控）</option>
+        <option value="not_approved">Payment method not approved / 虚拟卡停服或不支持</option>
+        <option value="still_free">已扣款但 ChatGPT 网页/桌面端仍显示 Free</option>
+        <option value="ios_conflict">之前用美区 App Store 订的 Plus，现在想换 Pro 或换渠道</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="orig_channel">2. 账号此前是否开通过自动续费？</label>
+      <select id="orig_channel">
+        <option value="none">纯新号 / 从未绑定过订阅</option>
+        <option value="web">曾在 chatgpt.com 网页端绑卡自动续费</option>
+        <option value="apple">曾在 iPhone / iPad App Store 订阅</option>
+      </select>
+    </div>
+  </div>
+  <div class="result-box" aria-live="polite">
+    <span class="pill-warn" id="diag_tag">风控根因</span>
+    <div class="kpi" style="font-size:19px;" id="diag_title"></div>
+    <ol class="step-list" id="diag_steps" style="font-size:14px;"></ol>
+    <div id="diag_warn" style="margin-top:10px;font-size:13px;font-weight:600;color:#b45309;"></div>
+  </div>
+</div>
+
+    </section>
+
+    <section class="card" id="compare">
+      <h2>2027 ChatGPT Plus / Pro 100 (5x) / Pro 200 (20x) 透明比价与开票基准</h2>
+      
+<div class="table-shell">
+  <table class="responsive">
+    <thead>
+      <tr>
+        <th>2027 订阅档位（按月原号开通）</th>
+        <th>主流竞品裸价参考</th>
+        <th>Steadflow 不含票价</th>
+        <th>Steadflow 含数电普票价</th>
+        <th>核验与履约亮点</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td data-label="订阅档位"><strong>ChatGPT Plus（月）</strong></td>
+        <td data-label="主流竞品裸价">¥165 – ¥190</td>
+        <td data-label="不含票价"><strong>¥160 / 月</strong></td>
+        <td data-label="含数电普票"><strong>¥180 / 月</strong></td>
+        <td data-label="履约亮点">本人原账号免密覆盖开通，保留历史记录</td>
+      </tr>
+      <tr class="highlight">
+        <td data-label="订阅档位"><strong>ChatGPT Pro 100（5x / 月）</strong></td>
+        <td data-label="主流竞品裸价">¥870 – ¥890</td>
+        <td data-label="不含票价"><strong>¥800 / 月</strong></td>
+        <td data-label="含数电普票"><strong>¥850 / 月</strong></td>
+        <td data-label="履约亮点">含票仍比竞品裸价低 ¥20–¥40，适合主力 Codex</td>
+      </tr>
+      <tr class="highlight">
+        <td data-label="订阅档位"><strong>ChatGPT Pro 200（20x / 月）</strong></td>
+        <td data-label="主流竞品裸价">¥1,560 – ¥1,680</td>
+        <td data-label="不含票价"><strong>¥1,280 / 月</strong></td>
+        <td data-label="含数电普票"><strong>¥1,360 / 月</strong></td>
+        <td data-label="履约亮点">含票仍比竞品裸价省 ¥200–¥320；<strong>新老客无限制正常履约</strong></td>
+      </tr>
+      <tr>
+        <td data-label="订阅档位"><strong>企业多席位按月合并开票</strong></td>
+        <td data-label="主流竞品裸价">多数不支持或加价高</td>
+        <td data-label="不含票价">按席位实算</td>
+        <td data-label="含数电普票"><strong>合并开一张 1% 电子普票</strong></td>
+        <td data-label="履约亮点">项目名 <code>*生产生活服务*技术服务费</code>，3 工作日内出票，支持对公</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<p class="muted" style="margin-top:12px;">
+  保障说明：按月覆盖式开通（不推年付），充值未成功或未到账 <strong>100% 原路全额退款</strong>；企业多席位合并开票与对公转账可先在
+  <a href="https://china-models.com/pricing?utm_source=github&utm_medium=referral&utm_campaign=sprint27&utm_content=gh_2701_pay_fix">Steadflow 2027 套餐透明价目表</a> 核对，或联系客服 QQ <code>1178330318</code>。
+</p>
+
+    </section>
+
+    <section class="card" id="guide">
+      
+<h2>2027 国内原账号免密替代虚拟卡的标准 4 步流程</h2>
+<ol class="step-list">
+  <li><strong>先查原订阅防双扣</strong>：确认网页端 <code>Settings → Subscription</code> 与 iPhone <code>设置 → Apple ID → 订阅</code> 已关闭自动续订，避免换通道后两边重复扣款。</li>
+  <li><strong>选定按月档位（无需提供账号密码）</strong>：Plus ¥160（含票 ¥180）、Pro 100 (5x) ¥800（含票 ¥850）、Pro 200 (20x) ¥1,280（含票 ¥1,360），直接覆盖充到你本人原账号，绝不碰高风控拼车号。</li>
+  <li><strong>支付宝直付或企业对公转账</strong>：国内直接完成付款，无需再折腾充不进、提不出余额的高手续费虚拟卡。</li>
+  <li><strong>到账验收与退款兜底</strong>：常规工作时间（09:00–22:00）15–30 分钟完成处理，未成功或未到账承诺 <strong>100% 原路全额退款</strong>。</li>
+</ol>
+
+    </section>
+
+    <section class="card" id="faq">
+      <h2>常见问题（2027 实测更新）</h2>
+      <div class="faq-item"><strong>为什么换了 3 张虚拟卡还是提示 Your card was declined？</strong><div class="muted">Stripe 对虚拟卡 BIN 段、账单邮编与登录 IP 地区做了交叉评分，连续重试反而会拉黑账号支付风控（24–72 小时冷静期）。不要反复硬刷同一账号。</div></div>
+<div class="faq-item"><strong>免密开通安全吗？会索要我的邮箱密码或二次验证码吗？</strong><div class="muted">不会。全程无需交出账号密码，原账号聊天记录、自定义 GPT 与 Codex 历史不受影响。</div></div>
+<div class="faq-item"><strong>个人或公司能否顺便开国内发票报销？</strong><div class="muted">支持。下单时勾选开票（或联系客服 QQ 1178330318 办理多席位合并开票），开具 *生产生活服务*技术服务费 1% 增值税电子普票，3 工作日内交付。</div></div>
+    </section>
+
+    <section class="card">
+      <h2>延伸工具与权威中文参考文档</h2>
+      <ul class="step-list">
+        <li><a href="https://china-models.com/pricing?utm_source=github&utm_medium=referral&utm_campaign=sprint27&utm_content=gh_2701_pay_fix">2027 ChatGPT Plus / Pro 透明价目表与免密支付宝开通</a></li>
+<li><a href="https://china-models.com/services/subscription-recharge?utm_source=github&utm_medium=referral&utm_campaign=sprint27&utm_content=gh_2701_pay_fix">ChatGPT 订阅原账号覆盖充服务与退款承诺说明</a></li>
+<li><a href="https://china-models.com/tutorials/gpt-payment-not-approved?utm_source=github&utm_medium=referral&utm_campaign=sprint27&utm_content=gh_2701_pay_fix">2027 ChatGPT 付款被拒 / 虚拟卡失效解决与国内原号替代方案</a></li>
+<li><a href="https://china-models.com/tutorials/chatgpt-invoice-guide?utm_source=github&utm_medium=referral&utm_campaign=sprint27&utm_content=gh_2701_pay_fix">2027 ChatGPT 代充开发票与企业多席位报销指南</a></li>
+      </ul>
+    </section>
+
+    <footer>
+      <span>纯前端离线工具 · 0 数据上传 · 更新日期：2026-12-29</span>
+      <span>关联文档：<a href="https://china-models.com/pricing?utm_source=github&utm_medium=referral&utm_campaign=sprint27&utm_content=gh_2701_pay_fix">Steadflow 官网价目与开票说明</a></span>
+    </footer>
+  </div>
+  <script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const CASES = {
+    declined: {
+      tag: 'Stripe 高风险拦截',
+      title: '切勿连续重试，改走合规原号覆盖通道',
+      steps: [
+        '立即停止继续换虚拟卡硬刷（连续 3 次失败会触发账号 24h+ 支付冷却）。',
+        '核对当前账单地址与节点国家是否一致，若仍被拒基本属于卡段 BIN 被拒。',
+        '直接切至国内支付宝原账号免密开通，跳过海外卡段风控与 3%–8% 虚拟卡充值损耗。'
+      ]
+    },
+    not_approved: {
+      tag: '发卡行 / 虚拟卡失效',
+      title: '停服卡段无法过审，优先保留原账号迁移',
+      steps: [
+        '先导出/核查虚拟卡内剩余余额，避免继续向高风险野卡平台充值。',
+        '核实当前 ChatGPT 账号邮箱仍可正常登录网页端。',
+        '使用本人原账号免密按月开通 Plus 或 Pro 100/200，原历史数据 100% 保留。'
+      ]
+    },
+    still_free: {
+      tag: '账号/工作区错位排查',
+      title: '先核对收据邮箱与 Workspace，再决定是否补开',
+      steps: [
+        '打开扣款邮件核对收据上的邮箱拼写，确认与当前网页/桌面端登录邮箱一致。',
+        '在 ChatGPT 左下角切换 Personal / Team Workspace，然后完全退出重登（桌面端可 Cmd/Ctrl+Shift+R 强刷）。',
+        '若确认是苹果或银行预授权未入账，等待退回后再改走免密通道。'
+      ]
+    },
+    ios_conflict: {
+      tag: '苹果订阅冲突预警',
+      title: '必须先停 iOS 自动续订并等当期结束或客服核对',
+      steps: [
+        '在 iPhone 打开「设置 → Apple ID → 订阅 → ChatGPT」点击取消自动续订。',
+        '苹果内购与网页端计费系统独立，未停续订直接叠加会导致双端扣费。',
+        '如需当月立即跨档升级 Pro 100/200，下单前先联系客服 QQ 1178330318 核对切换时机。'
+      ]
+    }
+  };
+  const WARNS = {
+    none: '原号状态干净：可直接按月选择 Plus / Pro 100 / Pro 200 原号免密开通。',
+    web: '防双扣提醒：请先到 chatgpt.com → Settings → Subscription 确认关闭自动续费，避免次月原卡再次尝试扣款。',
+    apple: '防双扣强提醒：请务必先在 iPhone「设置 → Apple ID → 订阅」关闭自动续费，并留意当前周期到期日！'
+  };
+  function update(){
+    const c = CASES[$('err_code').value];
+    $('diag_tag').textContent = c.tag;
+    $('diag_title').textContent = c.title;
+    $('diag_steps').innerHTML = c.steps.map(s => '<li>' + s + '</li>').join('');
+    $('diag_warn').textContent = WARNS[$('orig_channel').value];
+  }
+  ['err_code','orig_channel'].forEach(id => $(id).addEventListener('change', update));
+  update();
+})();
+</script>
+</body>
+</html>
